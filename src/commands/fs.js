@@ -9,7 +9,7 @@ const { resolveAuth }                    = require('../lib/auth');
 const { parseJsonArg }                   = require('../lib/args');
 const { buildBodyFromRow, isBulkMode,
         loadBulkRows, runBulkOperation } = require('../lib/bulk');
-const { validatePath }                   = require('../lib/validation');
+const { validatePath, encodePath }       = require('../lib/validation');
 const { applyFields }                    = require('../lib/fields');
 const { apiRequest, apiDownload,
         buildUrl, httpRequest,
@@ -85,7 +85,7 @@ function buildFsActionBody(row) {
 
 // Resolve a file path to its entry_id via fs metadata.
 async function resolveEntryId(auth, filePath) {
-    const meta = await apiRequest({ ...auth, method: 'GET', apiPath: FS_API + filePath });
+    const meta = await apiRequest({ ...auth, method: 'GET', apiPath: FS_API + encodePath(filePath) });
     const entryId = meta.entry_id || (meta.versions && meta.versions[0] && meta.versions[0].entry_id);
     if (!entryId) throw new CLIError('Could not resolve entry_id for: ' + filePath);
     return entryId;
@@ -100,7 +100,7 @@ async function cmdFsGet(args) {
     validatePath(p);
 
     const query  = parseJsonArg(args.json);
-    const result = await apiRequest({ domain, token, auth_source, method: 'GET', apiPath: FS_API + p, query });
+    const result = await apiRequest({ domain, token, auth_source, method: 'GET', apiPath: FS_API + encodePath(p), query });
     out(applyFields(result, args.fields));
 }
 
@@ -123,10 +123,10 @@ async function cmdFsAction(args) {
                 return { label: p, path: p, body };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + task.path, null, auth_source), body: task.body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source), body: task.body, bodyType: 'json' });
             },
             executeTask: async function(task) {
-                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + task.path, body: task.body, bodyType: 'json' });
+                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + encodePath(task.path), body: task.body, bodyType: 'json' });
                 return result || { status: 'ok', action: task.body.action, path: task.path };
             },
         });
@@ -141,7 +141,7 @@ async function cmdFsAction(args) {
     const body = parseJsonArg(args.json);
     if (!body.action) throw new CLIError('"action" is required in --json (add_folder | move | copy | rename)');
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     requireConfirmation(args);
     if (args['dry-run']) {
         printDryRun({ method: 'POST', url: buildUrl(domain, apiPath, null, auth_source), body, bodyType: 'json' });
@@ -170,10 +170,10 @@ async function cmdFsMkdir(args) {
                 return { label: p, path: p, body: { action: 'add_folder' } };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + task.path, null, auth_source), body: task.body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source), body: task.body, bodyType: 'json' });
             },
             executeTask: async function(task) {
-                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + task.path, body: task.body, bodyType: 'json' });
+                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + encodePath(task.path), body: task.body, bodyType: 'json' });
                 return { status: 'created', path: task.path };
             },
         });
@@ -185,7 +185,7 @@ async function cmdFsMkdir(args) {
     if (!p) throw new CLIError('Usage: egnyte fs mkdir <path> [--dry-run]');
     validatePath(p);
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     const body    = { action: 'add_folder' };
     requireConfirmation(args);
     if (args['dry-run']) {
@@ -221,10 +221,10 @@ async function cmdFsRename(args) {
                 return { label: p + ' -> ' + destination, path: p, destination: destination, body: { action: 'move', destination: destination } };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + task.path, null, auth_source), body: task.body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source), body: task.body, bodyType: 'json' });
             },
             executeTask: async function(task) {
-                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + task.path, body: task.body, bodyType: 'json' });
+                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + encodePath(task.path), body: task.body, bodyType: 'json' });
                 return { status: 'renamed', from: task.path, to: task.destination };
             },
         });
@@ -241,7 +241,7 @@ async function cmdFsRename(args) {
     const parent      = p.substring(0, p.lastIndexOf('/')) || '/';
     const destination = parent === '/' ? '/' + name : parent + '/' + name;
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     const body    = { action: 'move', destination };
     requireConfirmation(args);
     if (args['dry-run']) {
@@ -273,10 +273,10 @@ async function cmdFsMove(args) {
                 return { label: p + ' -> ' + to, path: p, to: to, body: { action: 'move', destination: to } };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + task.path, null, auth_source), body: task.body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source), body: task.body, bodyType: 'json' });
             },
             executeTask: async function(task) {
-                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + task.path, body: task.body, bodyType: 'json' });
+                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + encodePath(task.path), body: task.body, bodyType: 'json' });
                 return { status: 'moved', from: task.path, to: task.to };
             },
         });
@@ -290,7 +290,7 @@ async function cmdFsMove(args) {
     validatePath(p);
     validatePath(to);
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     const body    = { action: 'move', destination: to };
     requireConfirmation(args);
     if (args['dry-run']) {
@@ -322,10 +322,10 @@ async function cmdFsCopy(args) {
                 return { label: p + ' -> ' + to, path: p, to: to, body: { action: 'copy', destination: to } };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + task.path, null, auth_source), body: task.body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source), body: task.body, bodyType: 'json' });
             },
             executeTask: async function(task) {
-                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + task.path, body: task.body, bodyType: 'json' });
+                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + encodePath(task.path), body: task.body, bodyType: 'json' });
                 return { status: 'copied', from: task.path, to: task.to };
             },
         });
@@ -339,7 +339,7 @@ async function cmdFsCopy(args) {
     validatePath(p);
     validatePath(to);
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     const body    = { action: 'copy', destination: to };
     requireConfirmation(args);
     if (args['dry-run']) {
@@ -369,10 +369,10 @@ async function cmdFsDelete(args) {
                 return { label: p, path: p };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'DELETE', url: buildUrl(domain, FS_API + task.path, null, auth_source) });
+                return formatDryRun({ method: 'DELETE', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source) });
             },
             executeTask: async function(task) {
-                await apiRequest({ domain, token, auth_source, method: 'DELETE', apiPath: FS_API + task.path });
+                await apiRequest({ domain, token, auth_source, method: 'DELETE', apiPath: FS_API + encodePath(task.path) });
                 return { status: 'deleted', path: task.path };
             },
         });
@@ -384,7 +384,7 @@ async function cmdFsDelete(args) {
     if (!p) throw new CLIError('Usage: egnyte fs delete <path> [--dry-run]');
     validatePath(p);
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     requireConfirmation(args);
     if (args['dry-run']) {
         printDryRun({ method: 'DELETE', url: buildUrl(domain, apiPath, null, auth_source) });
@@ -415,12 +415,12 @@ async function cmdFsUpload(args) {
                 return { label: localFile + ' -> ' + p, path: p, localFile: localFile };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_CONTENT_API + task.path, null, auth_source), bodyType: 'multipart', localFile: task.localFile });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_CONTENT_API + encodePath(task.path), null, auth_source), bodyType: 'multipart', localFile: task.localFile });
             },
             executeTask: async function(task) {
                 emitTransferProgress(args, { type: 'start', operation: 'upload', label: task.label });
                 const multipart = buildMultipart(task.localFile);
-                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_CONTENT_API + task.path, body: multipart, bodyType: 'multipart' });
+                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_CONTENT_API + encodePath(task.path), body: multipart, bodyType: 'multipart' });
                 emitTransferProgress(args, { type: 'complete', operation: 'upload', label: task.label });
                 return result || { status: 'uploaded', path: task.path };
             },
@@ -435,7 +435,7 @@ async function cmdFsUpload(args) {
     validatePath(p);
     if (!fs.existsSync(localFile)) throw new CLIError('File not found: ' + localFile);
 
-    const apiPath = FS_CONTENT_API + p;
+    const apiPath = FS_CONTENT_API + encodePath(p);
     requireConfirmation(args);
     if (args['dry-run']) {
         printDryRun({ method: 'POST', url: buildUrl(domain, apiPath, null, auth_source), bodyType: 'multipart', localFile });
@@ -468,7 +468,7 @@ async function cmdFsDownload(args) {
                 return { label: p + ' -> ' + outFile, path: p, outFile: outFile, resume: resume };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'GET', url: buildUrl(domain, FS_CONTENT_API + task.path, null, auth_source) });
+                return formatDryRun({ method: 'GET', url: buildUrl(domain, FS_CONTENT_API + encodePath(task.path), null, auth_source) });
             },
             executeTask: async function(task) {
                 emitTransferProgress(args, { type: 'start', operation: 'download', label: task.label });
@@ -476,7 +476,7 @@ async function cmdFsDownload(args) {
                     domain,
                     token,
                     auth_source,
-                    apiPath: FS_CONTENT_API + task.path,
+                    apiPath: FS_CONTENT_API + encodePath(task.path),
                     onProgress: function(progress) {
                         emitTransferProgress(args, {
                             type: 'progress',
@@ -506,7 +506,7 @@ async function cmdFsDownload(args) {
         domain,
         token,
         auth_source,
-        apiPath: FS_CONTENT_API + p,
+        apiPath: FS_CONTENT_API + encodePath(p),
         onProgress: function(progress) {
             emitTransferProgress(args, {
                 type: 'progress',
@@ -567,7 +567,7 @@ const CHUNKED_DEFAULT_SIZE = 10 * 1024 * 1024; // 10 MB
 // Returns the final result object { status, path, size, chunks }.
 async function _doChunkedUpload(auth, p, localFile, chunkSize, resume, args) {
     const { domain, token, auth_source } = auth;
-    const chunkedApiPath = FS_CHUNKED_API + p;
+    const chunkedApiPath = FS_CHUNKED_API + encodePath(p);
     const totalSize = fs.statSync(localFile).size;
     if (totalSize === 0) throw new CLIError('File is empty: ' + localFile);
 
@@ -577,7 +577,7 @@ async function _doChunkedUpload(auth, p, localFile, chunkSize, resume, args) {
 
     if (totalChunks === 1) {
         const multipart = buildMultipart(localFile);
-        const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_CONTENT_API + p, body: multipart, bodyType: 'multipart' });
+        const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_CONTENT_API + encodePath(p), body: multipart, bodyType: 'multipart' });
         emitTransferProgress(args, { type: 'complete', operation: 'upload-chunked', label: localFile + ' -> ' + p });
         return Object.assign({ status: 'uploaded', path: p, size: totalSize, chunks: 1 }, result || {});
     }
@@ -663,7 +663,7 @@ async function cmdFsUploadChunked(args) {
             formatDryRun: function(task) {
                 const totalSize = fs.existsSync(task.localFile) ? fs.statSync(task.localFile).size : 0;
                 const totalChunks = totalSize > 0 ? Math.ceil(totalSize / task.chunkSize) : 1;
-                const url = buildUrl(domain, FS_CHUNKED_API + task.path, null, auth_source);
+                const url = buildUrl(domain, FS_CHUNKED_API + encodePath(task.path), null, auth_source);
                 const lines = ['# Chunked upload: ' + task.localFile + ' (' + totalSize + ' bytes) -> ' + totalChunks + ' chunk(s) of ' + task.chunkSize + ' bytes'];
                 for (let i = 0; i < totalChunks; i++) {
                     const isFirst = i === 0;
@@ -705,7 +705,7 @@ async function cmdFsUploadChunked(args) {
     validatePath(p);
     if (!fs.existsSync(localFile)) throw new CLIError('File not found: ' + localFile);
 
-    const chunkedApiPath = FS_CHUNKED_API + p;
+    const chunkedApiPath = FS_CHUNKED_API + encodePath(p);
     requireConfirmation(args);
 
     if (args['dry-run']) {
@@ -758,7 +758,7 @@ async function cmdFsGetContent(args) {
     validatePath(p);
 
     const query   = parseJsonArg(args.json);
-    const apiPath = FS_CONTENT_API + p;
+    const apiPath = FS_CONTENT_API + encodePath(p);
 
     const result = await apiRequest({ domain, token, auth_source, method: 'GET', apiPath, query, raw: true });
     out(applyFields(result, args.fields));

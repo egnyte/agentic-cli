@@ -1082,6 +1082,9 @@ Every path argument is validated against six rules before any network call:
 | No embedded query string | `/Shared?foo=bar` |
 | No null byte | `/Shared%00docs` |
 
+Paths are literal: type `/Shared/Q1 #2 100% final.pdf` as is. The CLI does the
+URL encoding, so `%20` means those three characters and not a space.
+
 ```bash
 $ egnyte fs get /Shared/../../secret.txt
 {"error":"Invalid path — path traversal (..) detected"}

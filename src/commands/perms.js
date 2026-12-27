@@ -6,7 +6,7 @@ const { buildBodyFromRow, isBulkMode,
         loadBulkRows, runBulkOperation } = require('../lib/bulk');
 const { applyFields }              = require('../lib/fields');
 const { apiRequest, buildUrl }     = require('../lib/http');
-const { validatePath }             = require('../lib/validation');
+const { validatePath, encodePath } = require('../lib/validation');
 const { out, formatDryRun, printDryRun, CLIError, requireConfirmation } = require('../lib/output');
 
 const PERMS_V2_API      = '/pubapi/v2/perms';
@@ -24,7 +24,7 @@ async function getFolderPerms(args, command, fields) {
     validatePath(p);
 
     const query = parseJsonArg(args.json);
-    const result = await apiRequest({ domain, token, auth_source, method: 'GET', apiPath: PERMS_FOLDER_API + p, query });
+    const result = await apiRequest({ domain, token, auth_source, method: 'GET', apiPath: PERMS_FOLDER_API + encodePath(p), query });
     out(applyFields(result, args.fields));
 }
 
@@ -53,11 +53,11 @@ async function cmdPermsSetUser(args) {
             },
             formatDryRun: function(task) {
                 const v2Body = { userPerms: task.body.users };
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + task.path, null, auth_source), body: v2Body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + encodePath(task.path), null, auth_source), body: v2Body, bodyType: 'json' });
             },
             executeTask: async function(task) {
                 const v2Body = { userPerms: task.body.users };
-                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + task.path, body: v2Body, bodyType: 'json' });
+                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + encodePath(task.path), body: v2Body, bodyType: 'json' });
                 return result || { status: 'ok', path: task.path };
             },
         });
@@ -71,7 +71,7 @@ async function cmdPermsSetUser(args) {
     if (!body.users) throw new CLIError('"users" is required in --json e.g. {"users": {"jsmith": "Viewer"}}');
     validatePath(p);
 
-    const apiPath = PERMS_V2_API + p;
+    const apiPath = PERMS_V2_API + encodePath(p);
     const v2Body  = { userPerms: body.users };
     requireConfirmation(args);
     if (args['dry-run']) {
@@ -105,12 +105,12 @@ async function cmdPermsDeleteUser(args) {
             formatDryRun: function(task) {
                 const noneMap = Object.fromEntries(task.body.users.map(u => [u, 'None']));
                 const v2Body = { userPerms: noneMap };
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + task.path, null, auth_source), body: v2Body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + encodePath(task.path), null, auth_source), body: v2Body, bodyType: 'json' });
             },
             executeTask: async function(task) {
                 const noneMap = Object.fromEntries(task.body.users.map(u => [u, 'None']));
                 const v2Body = { userPerms: noneMap };
-                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + task.path, body: v2Body, bodyType: 'json' });
+                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + encodePath(task.path), body: v2Body, bodyType: 'json' });
                 return { status: 'deleted', path: task.path };
             },
         });
@@ -124,7 +124,7 @@ async function cmdPermsDeleteUser(args) {
     if (!body.users) throw new CLIError('"users" array is required in --json e.g. {"users": ["jsmith"]}');
     validatePath(p);
 
-    const apiPath = PERMS_V2_API + p;
+    const apiPath = PERMS_V2_API + encodePath(p);
     const noneMap = Object.fromEntries(body.users.map(u => [u, 'None']));
     const v2Body  = { userPerms: noneMap };
     requireConfirmation(args);
@@ -164,11 +164,11 @@ async function cmdPermsSetGroup(args) {
             },
             formatDryRun: function(task) {
                 const v2Body = { groupPerms: task.body.groups };
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + task.path, null, auth_source), body: v2Body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + encodePath(task.path), null, auth_source), body: v2Body, bodyType: 'json' });
             },
             executeTask: async function(task) {
                 const v2Body = { groupPerms: task.body.groups };
-                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + task.path, body: v2Body, bodyType: 'json' });
+                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + encodePath(task.path), body: v2Body, bodyType: 'json' });
                 return result || { status: 'ok', path: task.path };
             },
         });
@@ -182,7 +182,7 @@ async function cmdPermsSetGroup(args) {
     if (!body.groups) throw new CLIError('"groups" is required in --json e.g. {"groups": {"Engineering": "Editor"}}');
     validatePath(p);
 
-    const apiPath = PERMS_V2_API + p;
+    const apiPath = PERMS_V2_API + encodePath(p);
     const v2Body  = { groupPerms: body.groups };
     requireConfirmation(args);
     if (args['dry-run']) {
@@ -216,12 +216,12 @@ async function cmdPermsDeleteGroup(args) {
             formatDryRun: function(task) {
                 const noneMap = Object.fromEntries(task.body.groups.map(g => [g, 'None']));
                 const v2Body = { groupPerms: noneMap };
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + task.path, null, auth_source), body: v2Body, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, PERMS_V2_API + encodePath(task.path), null, auth_source), body: v2Body, bodyType: 'json' });
             },
             executeTask: async function(task) {
                 const noneMap = Object.fromEntries(task.body.groups.map(g => [g, 'None']));
                 const v2Body = { groupPerms: noneMap };
-                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + task.path, body: v2Body, bodyType: 'json' });
+                await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: PERMS_V2_API + encodePath(task.path), body: v2Body, bodyType: 'json' });
                 return { status: 'deleted', path: task.path };
             },
         });
@@ -235,7 +235,7 @@ async function cmdPermsDeleteGroup(args) {
     if (!body.groups) throw new CLIError('"groups" array is required in --json e.g. {"groups": ["Engineering"]}');
     validatePath(p);
 
-    const apiPath = PERMS_V2_API + p;
+    const apiPath = PERMS_V2_API + encodePath(p);
     const noneMap = Object.fromEntries(body.groups.map(g => [g, 'None']));
     const v2Body  = { groupPerms: noneMap };
     requireConfirmation(args);
