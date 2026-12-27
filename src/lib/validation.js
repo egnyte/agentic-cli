@@ -38,4 +38,13 @@ function validatePath(p) {
         throw new CLIError("Invalid path \u2014 control characters detected: '" + p + "'");
 }
 
-module.exports = { validatePath };
+/**
+ * Percent-encode a literal Egnyte path for use in a request URL. Without this,
+ * new URL() cuts the path at '#', trims a trailing space and resolves '\..',
+ * so a delete can reach the parent folder. JSON body paths must stay literal.
+ */
+function encodePath(p) {
+    return p.split('/').map(encodeURIComponent).join('/');
+}
+
+module.exports = { validatePath, encodePath };

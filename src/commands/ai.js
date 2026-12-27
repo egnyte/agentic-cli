@@ -4,7 +4,7 @@ const { resolveAuth }            = require('../lib/auth');
 const { parseJsonArg }           = require('../lib/args');
 const { apiRequest, buildUrl }   = require('../lib/http');
 const { applyFields }            = require('../lib/fields');
-const { validatePath }           = require('../lib/validation');
+const { validatePath, encodePath } = require('../lib/validation');
 const { ASYNC_WAIT_FLAGS }       = require('../lib/schema-registry');
 const { out, info, printDryRun, requireConfirmation, serializeError, CLIError } = require('../lib/output');
 
@@ -140,7 +140,7 @@ async function resolveEntryId(auth, filePath) {
     const meta = await apiRequest({
         ...auth,
         method: 'GET',
-        apiPath: FS_API + filePath,
+        apiPath: FS_API + encodePath(filePath),
     });
     const entryId = meta.entry_id || (meta.versions && meta.versions[0] && meta.versions[0].entry_id);
     if (!entryId) throw new CLIError('Could not resolve entry_id for: ' + filePath);

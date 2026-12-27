@@ -6,7 +6,7 @@ const { buildBodyFromRow, isBulkMode,
         loadBulkRows, runBulkOperation } = require('../lib/bulk');
 const { applyFields }                = require('../lib/fields');
 const { apiRequest, buildUrl }       = require('../lib/http');
-const { validatePath }               = require('../lib/validation');
+const { validatePath, encodePath }   = require('../lib/validation');
 const { out, formatDryRun, printDryRun, CLIError, requireConfirmation } = require('../lib/output');
 
 const FS_API = '/pubapi/v1/fs';
@@ -30,10 +30,10 @@ async function cmdLockLock(args) {
                 return { label: p, path: p, payload: payload };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + task.path, null, auth_source), body: task.payload, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source), body: task.payload, bodyType: 'json' });
             },
             executeTask: async function(task) {
-                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + task.path, body: task.payload, bodyType: 'json' });
+                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + encodePath(task.path), body: task.payload, bodyType: 'json' });
                 return applyFields(result, args.fields);
             },
         });
@@ -47,7 +47,7 @@ async function cmdLockLock(args) {
     if (!p) throw new CLIError("Usage: egnyte lock lock <path> [--json '{\"lock_token\":\"...\",\"lock_timeout\":60}'] [--dry-run]");
     validatePath(p);
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     const payload = Object.assign({ action: 'lock' }, body);
 
     requireConfirmation(args);
@@ -79,10 +79,10 @@ async function cmdLockUnlock(args) {
                 return { label: p, path: p, payload: payload };
             },
             formatDryRun: function(task) {
-                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + task.path, null, auth_source), body: task.payload, bodyType: 'json' });
+                return formatDryRun({ method: 'POST', url: buildUrl(domain, FS_API + encodePath(task.path), null, auth_source), body: task.payload, bodyType: 'json' });
             },
             executeTask: async function(task) {
-                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + task.path, body: task.payload, bodyType: 'json' });
+                const result = await apiRequest({ domain, token, auth_source, method: 'POST', apiPath: FS_API + encodePath(task.path), body: task.payload, bodyType: 'json' });
                 return applyFields(result || { status: 'unlocked', path: task.path }, args.fields);
             },
         });
@@ -96,7 +96,7 @@ async function cmdLockUnlock(args) {
     if (!p) throw new CLIError("Usage: egnyte lock unlock <path> [--json '{\"lock_token\":\"...\"}'] [--dry-run]");
     validatePath(p);
 
-    const apiPath = FS_API + p;
+    const apiPath = FS_API + encodePath(p);
     const payload = Object.assign({ action: 'unlock' }, body);
 
     requireConfirmation(args);
@@ -118,7 +118,7 @@ async function cmdLockGet(args) {
     if (!p) throw new CLIError('Usage: egnyte lock get <path> [--fields locked,lock_owner,lock_timeout]');
     validatePath(p);
 
-    const result = await apiRequest({ domain, token, auth_source, method: 'GET', apiPath: FS_API + p });
+    const result = await apiRequest({ domain, token, auth_source, method: 'GET', apiPath: FS_API + encodePath(p) });
     out(applyFields(result, args.fields));
 }
 
